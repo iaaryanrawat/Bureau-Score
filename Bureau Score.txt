@@ -1,0 +1,66 @@
+SELECT
+    lbi.id AS Lead_ID,
+    lbi.AgreementNo AS Agreement_Number,
+    lbi.created_at AS Lead_Created_At,
+    lbi.name AS Customer_Name,
+    lbi.mobile AS Mobile,
+    lbi.lead_assigned,
+
+    um.name AS Sales_Person,
+    lm.name AS City,
+    lm.region AS Region,
+
+    sol.source_of_lead AS Source_Of_Lead,
+    c.campaign_name AS Campaign_Name,
+
+    lbi.dst_name AS DST_Name,
+    lbi.dealer_name AS Dealer_Name,
+
+    ou.oem_usage_name AS OEM_Usage,
+    o.oem_name AS OEM_Name,
+    lp.lead_profile_name AS Lead_Profile,
+
+    ls.section_name AS Section_Name,
+    ls.created_at AS Scorecard_Created_At,
+
+    jt.old_userAnswers AS Bureau_Score
+
+FROM tbl_lead_basic_info lbi
+
+LEFT JOIN tbl_user_master um
+    ON lbi.lead_assigned = um.user_id
+
+LEFT JOIN tbl_locations_master lm
+    ON um.location_id = lm.id
+
+LEFT JOIN tbl_source_of_lead sol
+    ON lbi.source_of_lead = sol.id
+
+LEFT JOIN tbl_campaign c
+    ON lbi.campaign = c.id
+
+LEFT JOIN tbl_oem o
+    ON lbi.oem = o.id
+
+LEFT JOIN tbl_oem_usage ou
+    ON lbi.oem_usage = ou.id
+
+LEFT JOIN tbl_lead_profile lp
+    ON lbi.lead_profile = lp.id
+
+LEFT JOIN tbl_lead_scorecard_data ls
+    ON ls.lead_id = lbi.id
+
+LEFT JOIN JSON_TABLE(
+    ls.reportDetails,
+    '$.lead_score[*]'
+    COLUMNS (
+        questionText VARCHAR(255) PATH '$.questionText',
+        old_userAnswers VARCHAR(255) PATH '$.old_userAnswers'
+    )
+) jt
+    ON jt.questionText = 'Bureau Score'
+
+WHERE lbi.created_at >= '2025-12-01'
+  AND lbi.created_at < '2026-01-01'
+  AND ls.section_name = 'YOUR_SECTION_NAME_HERE'
